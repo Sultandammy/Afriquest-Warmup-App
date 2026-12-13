@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { createSupabaseServer } from "./supabase-server";
 
 /** Returns the logged-in user, or null. Uses getUser() (verified with Supabase), not getSession(). */
 export async function getCurrentUser() {
+  await connection(); // request-time only, never prerendered
   const supabase = await createSupabaseServer();
   const { data } = await supabase.auth.getUser();
   return data.user ?? null;
@@ -23,6 +24,7 @@ export async function requireUser() {
  *   const { supabase, user } = auth;   // always filter queries by user.id
  */
 export async function requireUserApi() {
+  await connection();
   const supabase = await createSupabaseServer();
   const { data } = await supabase.auth.getUser();
   if (!data.user) {
