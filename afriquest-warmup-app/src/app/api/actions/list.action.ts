@@ -25,7 +25,11 @@ export async function getUserLists(): Promise<IServiceResponse<IList[]>> {
     // Fetch lists belonging to the authenticated user
     const { data, error } = await supabase
       .from("lists_with_counts")
-      .select("*")
+      .select(
+        ` *,
+            items (*)
+        `,
+      )
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
 
