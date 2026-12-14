@@ -55,6 +55,69 @@ export async function getUserLists(): Promise<IServiceResponse<IList[]>> {
   }
 }
 
+export async function getListById(
+  listId: string,
+): Promise<IServiceResponse<IList>> {
+  const supabase = await createClient();
+
+  // Get authenticated user
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return {
+      success: false,
+      message: "Unauthorized",
+      data: null,
+    };
+  }
+
+  // Validate list ID
+  if (!listId) {
+    return {
+      success: false,
+      message: "List ID is required",
+      data: null,
+    };
+  }
+
+  // Retrieve list and its associated items
+  const { data, error } = await supabase
+    .from("lists")
+    .select(
+      `
+      *,
+      items (*)
+    `,
+    )
+    .eq("id", listId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    return {
+      success: false,
+      message: error.message,
+      data: null,
+    };
+  }
+
+  if (!data) {
+    return {
+      success: false,
+      message: "List not found",
+      data: null,
+    };
+  }
+
+  return {
+    success: true,
+    message: "List retrieved successfully",
+    data: data as IList,
+  };
+}
 export async function createList(
   request: ICreateList,
 ): Promise<IServiceResponse<IList>> {
