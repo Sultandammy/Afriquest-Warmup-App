@@ -1,0 +1,44 @@
+.todo-container {
+  min-height: 100vh;
+  background: #0b1f33;
+  padding: 40px 20px;
+}
+
+.todo-wrapper {
+  max-width: 600px;
+  margin: auto;
+  background: #f5f7fa;
+  padding: 30px;
+  border-radius: 15px;
+}
+
+.todo-heading {
+  text-align: center;
+  color: #0b1f33;
+  font-size: 30px;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+.todo-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 25px;
+}
+
+.todo-stats span {
+  background: #0b1f33;
+  color: #c9a34e;
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.empty-message,
+.open-count {
+  text-align: center;
+  margin-top: 20px;
+  color: #64748b;
+}
