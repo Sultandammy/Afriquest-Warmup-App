@@ -12,6 +12,7 @@ import {
   updateItem,
   deleteItem,
 } from "@/app/api/actions/items.action";
+import { updateList, deleteList } from "@/app/api/actions/list.action";
 
 interface ListDetailsProps {
   list: IList;
@@ -25,19 +26,70 @@ export default function ListDetailsClient({
   const router = useRouter();
 
   const [items, setItems] = useState(initialItems);
+  const [listName, setListName] = useState(list.name);
+  const [renaming, setRenaming] = useState(false);
+  const [renameValue, setRenameValue] = useState(list.name);
   const [name, setName] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
   const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const completedCount = items.filter((item) => item.is_completed).length;
+  const openCount = items.length - completedCount;
 
-  const pendingCount = items.length - completedCount;
+  const show = (text: string, error = false) => {
+    setMessage(text);
+    setIsError(error);
+  };
+
+  const handleRenameList = () => {
+    if (!renameValue.trim()) {
+      show("List name cannot be empty.", true);
+      return;
+    }
+
+    startTransition(async () => {
+      const response = await updateList({
+        id: list.id,
+        name: renameValue.trim(),
+      });
+
+      if (!response.success) {
+        show(response.message, true);
+        return;
+      }
+
+      setListName(renameValue.trim());
+      setRenaming(false);
+      show("List renamed.");
+      router.refresh();
+    });
+  };
+
+  const handleDeleteList = () => {
+    const ok = window.confirm(
+      `Delete "${listName}" and all of its tasks? This cannot be undone.`,
+    );
+    if (!ok) return;
+
+    startTransition(async () => {
+      const response = await deleteList(list.id);
+
+      if (!response.success) {
+        show(response.message, true);
+        return;
+      }
+
+      router.push("/dashboard");
+      router.refresh();
+    });
+  };
 
   const handleCreateItem = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setMessage("");
+    show("");
 
     startTransition(async () => {
       const response = await createItem({
@@ -47,14 +99,13 @@ export default function ListDetailsClient({
       });
 
       if (!response.success || !response.data) {
-        setMessage(response.message);
+        show(response.message, true);
         return;
       }
 
       setItems((previous) => [response.data!, ...previous]);
       setName("");
-      setMessage("Item added successfully.");
-
+      show("Task added.");
       router.refresh();
     });
   };
@@ -68,7 +119,7 @@ export default function ListDetailsClient({
       });
 
       if (!response.success || !response.data) {
-        setMessage(response.message);
+        show(response.message, true);
         return;
       }
 
@@ -84,7 +135,7 @@ export default function ListDetailsClient({
 
   const handleUpdateItem = (itemId: string) => {
     if (!editingName.trim()) {
-      setMessage("Item name cannot be empty.");
+      show("Task name cannot be empty.", true);
       return;
     }
 
@@ -96,7 +147,7 @@ export default function ListDetailsClient({
       });
 
       if (!response.success || !response.data) {
-        setMessage(response.message);
+        show(response.message, true);
         return;
       }
 
@@ -106,14 +157,13 @@ export default function ListDetailsClient({
 
       setEditingId(null);
       setEditingName("");
-      setMessage("");
-
+      show("");
       router.refresh();
     });
   };
 
   const handleDeleteItem = (itemId: string) => {
-    if (!window.confirm("Are you sure you want to delete this item?")) {
+    if (!window.confirm("Are you sure you want to delete this task?")) {
       return;
     }
 
@@ -121,168 +171,198 @@ export default function ListDetailsClient({
       const response = await deleteItem(itemId, list.id);
 
       if (!response.success) {
-        setMessage(response.message);
+        show(response.message, true);
         return;
       }
 
       setItems((previous) => previous.filter((item) => item.id !== itemId));
-
-      setMessage("Item deleted successfully.");
+      show("Task deleted.");
       router.refresh();
     });
   };
 
   return (
-    <main className="min-h-screen bg-gray-50 px-5 py-8 md:px-10">
-      <div className="mx-auto max-w-4xl">
-        <Link
-          href="/dashboard"
-          className="text-sm font-medium text-indigo-600 hover:underline"
-        >
-          ← Back to Dashboard
-        </Link>
+    <div className="aq-page">
+      <Link href="/dashboard" className="aq-back">
+        ← Back to Dashboard
+      </Link>
 
-        {/* List Header */}
-        <div className="mb-8 mt-6 rounded-xl border bg-white p-6 shadow-sm">
-          <h1 className="text-3xl font-bold text-gray-900">{list.name}</h1>
-
-          <div className="mt-4 flex flex-wrap gap-5 text-sm text-gray-500">
-            <span>{items.length} Total Tasks</span>
-            <span>{completedCount} Completed</span>
-            <span>{pendingCount} Pending</span>
+      <div className="aq-list-head">
+        {renaming ? (
+          <div className="aq-rename">
+            <input
+              className="aq-input"
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+              maxLength={100}
+              autoFocus
+              aria-label="New list name"
+            />
+            <div className="aq-actions">
+              <button
+                className="aq-btn aq-btn-small"
+                onClick={handleRenameList}
+                disabled={isPending}
+              >
+                Save
+              </button>
+              <button
+                className="aq-btn aq-btn-ghost aq-btn-small"
+                onClick={() => setRenaming(false)}
+              >
+                Cancel
+              </button>
+            </div>
           </div>
+        ) : (
+          <h1>{listName}</h1>
+        )}
+
+        <div className="aq-badges" style={{ marginTop: 14 }}>
+          <span className="aq-badge aq-badge-open">{openCount} open</span>
+          <span className="aq-badge">{completedCount} done</span>
+          <span className="aq-badge">{items.length} total</span>
         </div>
 
-        {/* Add Item */}
-        <section className="mb-8 rounded-xl border bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-lg font-semibold text-gray-900">
-            Add a New Task
-          </h2>
-
-          <form
-            onSubmit={handleCreateItem}
-            className="flex flex-col gap-3 sm:flex-row"
-          >
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="What do you need to do?"
-              required
-              className="flex-1 rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-indigo-500"
-            />
-
+        {!renaming && (
+          <div className="aq-actions" style={{ marginTop: 14 }}>
             <button
-              type="submit"
-              disabled={isPending || !name.trim()}
-              className="rounded-lg bg-indigo-600 px-6 py-3 font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="aq-btn aq-btn-ghost aq-btn-small"
+              onClick={() => {
+                setRenameValue(listName);
+                setRenaming(true);
+              }}
+              disabled={isPending}
             >
-              {isPending ? "Adding..." : "Add Task"}
+              Rename list
             </button>
-          </form>
-        </section>
+            <button
+              className="aq-btn aq-btn-danger aq-btn-small"
+              onClick={handleDeleteList}
+              disabled={isPending}
+            >
+              Delete list
+            </button>
+          </div>
+        )}
+      </div>
 
-        {/* Items */}
-        <section className="rounded-xl border bg-white p-6 shadow-sm">
-          <h2 className="mb-5 text-lg font-semibold text-gray-900">Tasks</h2>
+      <section className="aq-panel">
+        <h2>Add a New Task</h2>
 
-          {message && <p className="mb-4 text-sm text-gray-600">{message}</p>}
+        <form onSubmit={handleCreateItem} className="aq-inline-form">
+          <input
+            className="aq-input"
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="What do you need to do?"
+            maxLength={250}
+            aria-label="Task name"
+          />
 
-          {items.length === 0 ? (
-            <div className="py-10 text-center">
-              <p className="font-medium text-gray-800">
-                No tasks in this list yet.
-              </p>
-              <p className="mt-2 text-sm text-gray-500">
-                Add your first task above.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {items.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center"
-                >
+          <button
+            type="submit"
+            disabled={isPending || !name.trim()}
+            className="aq-btn"
+          >
+            {isPending ? "Working..." : "Add Task"}
+          </button>
+        </form>
+      </section>
+
+      <section className="aq-panel">
+        <h2>Tasks</h2>
+
+        {message && (
+          <p
+            className={isError ? "aq-msg aq-msg-error" : "aq-msg"}
+            style={{ marginBottom: 12 }}
+          >
+            {message}
+          </p>
+        )}
+
+        {items.length === 0 ? (
+          <div className="aq-empty">
+            <h3>No tasks in this list yet</h3>
+            <p>Add your first task above.</p>
+          </div>
+        ) : (
+          <div className="aq-tasks">
+            {items.map((item) => (
+              <div
+                key={item.id}
+                className={
+                  item.is_completed ? "aq-task aq-task-done" : "aq-task"
+                }
+              >
+                <div className="aq-task-main">
                   <input
                     type="checkbox"
                     checked={item.is_completed}
                     disabled={isPending}
                     onChange={() => handleToggleItem(item)}
-                    className="h-5 w-5 accent-indigo-600"
+                    aria-label={`Mark "${item.name}" as done`}
                   />
 
-                  <div className="min-w-0 flex-1">
-                    {editingId === item.id ? (
-                      <input
-                        value={editingName}
-                        onChange={(e) => setEditingName(e.target.value)}
-                        className="w-full rounded border px-3 py-2 outline-none focus:border-indigo-500"
-                        autoFocus
-                      />
-                    ) : (
-                      <p
-                        className={`font-medium ${
-                          item.is_completed
-                            ? "text-gray-400 line-through"
-                            : "text-gray-800"
-                        }`}
-                      >
-                        {item.name}
-                      </p>
-                    )}
-
-                    {item.description && (
-                      <p className="mt-1 text-sm text-gray-500">
-                        {item.description}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex gap-2">
-                    {editingId === item.id ? (
-                      <>
-                        <button
-                          onClick={() => handleUpdateItem(item.id)}
-                          disabled={isPending}
-                          className="text-sm font-medium text-green-600"
-                        >
-                          Save
-                        </button>
-
-                        <button
-                          onClick={() => setEditingId(null)}
-                          className="text-sm text-gray-500"
-                        >
-                          Cancel
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        onClick={() => {
-                          setEditingId(item.id);
-                          setEditingName(item.name);
-                        }}
-                        className="text-sm font-medium text-indigo-600"
-                      >
-                        Edit
-                      </button>
-                    )}
-
-                    <button
-                      onClick={() => handleDeleteItem(item.id)}
-                      disabled={isPending}
-                      className="text-sm font-medium text-red-600"
-                    >
-                      Delete
-                    </button>
-                  </div>
+                  {editingId === item.id ? (
+                    <input
+                      className="aq-input aq-task-edit"
+                      value={editingName}
+                      onChange={(e) => setEditingName(e.target.value)}
+                      maxLength={250}
+                      autoFocus
+                      aria-label="Task name"
+                    />
+                  ) : (
+                    <p className="aq-task-name">{item.name}</p>
+                  )}
                 </div>
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
-    </main>
+
+                <div className="aq-actions">
+                  {editingId === item.id ? (
+                    <>
+                      <button
+                        className="aq-btn aq-btn-small"
+                        onClick={() => handleUpdateItem(item.id)}
+                        disabled={isPending}
+                      >
+                        Save
+                      </button>
+                      <button
+                        className="aq-btn aq-btn-ghost aq-btn-small"
+                        onClick={() => setEditingId(null)}
+                      >
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      className="aq-btn aq-btn-ghost aq-btn-small"
+                      onClick={() => {
+                        setEditingId(item.id);
+                        setEditingName(item.name);
+                      }}
+                      disabled={isPending}
+                    >
+                      Edit
+                    </button>
+                  )}
+
+                  <button
+                    className="aq-btn aq-btn-danger aq-btn-small"
+                    onClick={() => handleDeleteItem(item.id)}
+                    disabled={isPending}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
   );
 }

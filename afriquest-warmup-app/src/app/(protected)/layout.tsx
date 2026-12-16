@@ -18,9 +18,8 @@ export default async function ProtectedLayout({
   }
 
   return (
-    <div className="min-h-screen bg-black">
+    <div>
       <UserHeader />
-
       <main>{children}</main>
     </div>
   );

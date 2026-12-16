@@ -46,8 +46,8 @@ export default async function proxy(request: NextRequest) {
   }
   if (!user && !isAuthPage) return redirectTo("/login");
 
-  // Signed in: skip login/signup and the home page.
-  if (user && (isAuthPage || path === "/")) return redirectTo("/lists");
+  // Signed in: skip login/signup and the home page, go to the dashboard.
+  if (user && (isAuthPage || path === "/")) return redirectTo("/dashboard");
 
   return response;
 }

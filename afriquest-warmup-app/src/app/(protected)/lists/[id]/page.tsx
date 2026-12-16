@@ -1,6 +1,7 @@
-import { redirect, notFound } from "next/navigation";
+import { redirect } from "next/navigation";
+import Link from "next/link";
 
-import { getListById, getUserLists } from "@/app/api/actions/list.action";
+import { getListById } from "@/app/api/actions/list.action";
 import { getListItems } from "@/app/api/actions/items.action";
 import ListDetailsClient from "@/components/lists/list-details-client";
 
@@ -12,13 +13,20 @@ export default async function ListPage({ params }: PageProps) {
   const { id } = await params;
 
   const listsResponse = await getListById(id);
-  console.log(`List response: ${listsResponse}`);
+
   if (!listsResponse.success) {
     if (listsResponse.message === "Unauthorized") {
       redirect("/login");
     }
 
-    return <p className="p-8 text-red-600">{listsResponse.message}</p>;
+    return (
+      <div className="aq-page">
+        <Link href="/dashboard" className="aq-back">
+          ← Back to Dashboard
+        </Link>
+        <p className="aq-msg aq-msg-error">{listsResponse.message}</p>
+      </div>
+    );
   }
 
   const list = listsResponse.data!;
@@ -30,7 +38,14 @@ export default async function ListPage({ params }: PageProps) {
       redirect("/login");
     }
 
-    return <p className="p-8 text-red-600">{itemsResponse.message}</p>;
+    return (
+      <div className="aq-page">
+        <Link href="/dashboard" className="aq-back">
+          ← Back to Dashboard
+        </Link>
+        <p className="aq-msg aq-msg-error">{itemsResponse.message}</p>
+      </div>
+    );
   }
 
   return (

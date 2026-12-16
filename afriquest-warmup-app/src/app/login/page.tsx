@@ -1,48 +1,78 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { logIn } from "@/lib/auth/actions";
+import PasswordField from "@/components/auth/password-field";
 
 export default function LoginPage() {
   const [state, formAction, pending] = useActionState(logIn, undefined);
+  const [email, setEmail] = useState("");
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6">
-      <h1 className="text-2xl font-bold">Log in</h1>
-      <form action={formAction} noValidate className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          Email
-          <input name="email" type="email" autoComplete="email" className="rounded border p-2" />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Password
-          <input
+    <div className="aq-auth">
+      <div className="aq-auth-card">
+        <div className="aq-brand">
+          <div className="aq-brand-icon">✓</div>
+          <span className="aq-brand-name">Afriquest-Warmup</span>
+        </div>
+
+        <div className="aq-auth-head">
+          <h1>Welcome Back!</h1>
+          <p>Your productivity journey continues here.</p>
+        </div>
+
+        <div className="aq-tabs">
+          <Link href="/login" className="aq-tab aq-tab-active">
+            Login
+          </Link>
+          <Link href="/signup" className="aq-tab">
+            Sign Up
+          </Link>
+        </div>
+
+        <form action={formAction} noValidate>
+          <div className="aq-field">
+            <label htmlFor="email">Email Address</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="Enter your email address"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+
+          <PasswordField
+            id="password"
             name="password"
-            type="password"
+            label="Password"
             autoComplete="current-password"
-            className="rounded border p-2"
+            placeholder="Enter your password"
           />
-        </label>
-        {state?.error && (
-          <p role="alert" className="text-sm text-red-600">
-            {state.error}
-          </p>
-        )}
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded bg-black p-2 text-white disabled:opacity-50 dark:bg-white dark:text-black"
-        >
-          {pending ? "Logging in..." : "Log in"}
-        </button>
-      </form>
-      <p className="text-sm">
-        No account?{" "}
-        <Link href="/signup" className="underline">
-          Sign up
-        </Link>
-      </p>
-    </main>
+
+          {state?.error && (
+            <p role="alert" className="aq-alert">
+              {state.error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={pending}
+            className="aq-btn aq-btn-block"
+          >
+            {pending ? "Logging in..." : "Login to Account"}
+          </button>
+        </form>
+
+        <p className="aq-auth-foot">
+          Don&apos;t have an account?
+          <Link href="/signup">Sign Up</Link>
+        </p>
+      </div>
+    </div>
   );
 }
