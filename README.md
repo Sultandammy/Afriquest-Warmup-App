@@ -7,12 +7,7 @@ Live App: https://afriquest-warmup-app.vercel.app/
 GitHub Repository: https://github.com/Sultandammy/Afriquest-Warmup-App
 
 ## Test Account
-Use this account to explore the app without signing up. It already contains several lists with a mix of completed and pending tasks.
-
-* **Email:** afriquestwarmup@gmail.com
-* **Password:** @Afriquest123
-
-You can also create your own account using the sign-up page. Email confirmation is disabled for evaluation, so new accounts work immediately.
+A test account with several lists (done and open tasks) has been shared privately with ATF. You can also create your own account using the sign-up page. Email confirmation is disabled for evaluation, so new accounts work immediately.
 
 ### What was built
 * Sign up, log in and log out.
